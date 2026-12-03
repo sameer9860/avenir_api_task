@@ -1,3 +1,5 @@
+from collections import defaultdict
+
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -30,3 +32,35 @@ def post_list(request):
             ]     
     
     return Response(transformed_posts)
+
+
+@api_view(['GET'])
+def post_summary(request):
+    raw_posts = fetch_posts()
+    transformed_posts = transform_posts(raw_posts)
+    
+    author_data = defaultdict(list)
+
+    #Group word count by author
+    for post in transformed_posts:
+        author_id = post['authorId']
+        word_count = post['wordCount']
+        
+        author_data[author_id].append(word_count)
+    
+    summary = []
+    
+    #calculate Summary for each author
+    
+    for author_id, word_counts in author_data.items():
+        total_posts = len(word_counts)
+        
+        average_word_count = sum(word_counts) / total_posts if total_posts > 0 else 0
+        
+        summary.append({
+            'authorId': author_id,
+            'totalPosts': total_posts,
+            'averageWordCount': average_word_count
+        })
+    
+    return Response(summary)
